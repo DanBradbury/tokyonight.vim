@@ -69,8 +69,8 @@ const aliases = {
 export def Options(raw: dict<any>): dict<bool>
     var result: dict<bool> = {}
     for [key, setting] in items(raw)
-        var name = get(aliases, key, key)
-        var value = get(raw, name, setting)
+        var name: string = get(aliases, key, key)
+        var value: any = get(raw, name, setting)
         result[name] = type(value) == v:t_dict ? value.enabled : value
     endfor
     return result

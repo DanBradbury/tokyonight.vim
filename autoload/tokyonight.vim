@@ -6,7 +6,7 @@ import autoload './tokyonight/terminal.vim' as terminal
 
 import autoload './tokyonight/plugins.vim' as plugins
 
-var last_dark = 'moon'
+var last_dark: string = 'moon'
 
 def Options(style: string): dict<any>
     var opt: dict<any> = {style: style, light_style: 'day', day_brightness: 0.3,
@@ -29,7 +29,7 @@ def Options(style: string): dict<any>
 enddef
 
 def Palette(opt: dict<any>): dict<string>
-    var p = extend(palette.Build(opt), opt.colors)
+    var p: dict<string> = extend(palette.Build(opt), opt.colors)
     if has_key(opt, 'on_colors')
         call(opt.on_colors, [p])
     endif
@@ -40,27 +40,27 @@ export def Colors(style: string): dict<string>
     return Palette(Options(style))
 enddef
 
-def Paint(name: string, spec: any)
+def Paint(name: string, spec: any): void
     if type(spec) == v:t_string
         execute 'highlight! link ' .. name .. ' ' .. spec
         return
     endif
-    var attrs = split(get(spec, 'attrs', ''), ',')
+    var attrs: list<string> = split(get(spec, 'attrs', ''), ',')
     for key in ['bold', 'italic', 'underline', 'undercurl', 'reverse', 'strikethrough', 'nocombine']
         if get(spec, key, false)
             add(attrs, key)
         endif
     endfor
-    var flags = empty(attrs) ? 'NONE' : join(attrs, ',')
-    var fg = get(spec, 'fg', 'NONE')
-    var bg = get(spec, 'bg', 'NONE')
-    var sp = get(spec, 'sp', 'NONE')
+    var flags: string = empty(attrs) ? 'NONE' : join(attrs, ',')
+    var fg: string = get(spec, 'fg', 'NONE')
+    var bg: string = get(spec, 'bg', 'NONE')
+    var sp: string = get(spec, 'sp', 'NONE')
     execute $'highlight {name} term={flags} gui={flags} cterm={flags} guifg={fg} guibg={bg} guisp={sp} ctermfg={terminal.Index(fg)} ctermbg={terminal.Index(bg)}'
 enddef
 
-export def Apply(style: string)
-    var opt = Options(style)
-    var background = opt.style ==# 'day' ? 'light' : 'dark'
+export def Apply(style: string): void
+    var opt: dict<any> = Options(style)
+    var background: string = opt.style ==# 'day' ? 'light' : 'dark'
     if get(g:, 'colors_name', '') ==# 'tokyonight-' .. opt.style && &background !=# background
         opt.style = &background ==# 'light' ? 'day' : last_dark
     endif
@@ -75,13 +75,13 @@ export def Apply(style: string)
         endtry
     endif
     unlet! g:colors_name
-    &background = opt.style ==# 'day' ? 'light' : 'dark'
+    execute 'set background=' .. (opt.style ==# 'day' ? 'light' : 'dark')
     highlight clear
     if exists('g:syntax_on')
         syntax reset
     endif
-    var p = Palette(opt)
-    var groups = definitions.Build(p, opt)
+    var p: dict<string> = Palette(opt)
+    var groups: dict<any> = definitions.Build(p, opt)
     extend(groups, {
         TokyoNightlsp_type_struct: 'Structure', TokyoNightlsp_type_typeParameter: 'Type',
         DiagnosticFloatingError: 'DiagnosticError', DiagnosticFloatingWarn: 'DiagnosticWarn',
@@ -131,11 +131,11 @@ enddef
 
 # Airline keeps a theme named in the vimrc whatever the colorscheme, so ask it
 # to switch, and give the earlier theme back when Tokyo Night is left.
-def UseAirline()
+def UseAirline(): void
     if !get(g:, 'loaded_airline', false) || exists(':AirlineTheme') != 2
         return
     endif
-    var current = get(g:, 'airline_theme', '')
+    var current: string = get(g:, 'airline_theme', '')
     if current !=# 'tokyonight'
         g:tokyonight_previous_airline = current
         execute 'AirlineTheme tokyonight'
@@ -146,7 +146,7 @@ def UseAirline()
     augroup END
 enddef
 
-export def LeaveAirline()
+export def LeaveAirline(): void
     if get(g:, 'colors_name', '') =~# '^tokyonight'
         return
     endif
@@ -158,14 +158,14 @@ export def LeaveAirline()
     endif
 enddef
 
-export def DimWindow()
+export def DimWindow(): void
     if win_gettype() ==# '' && empty(&l:wincolor)
-        w:tokyonight_dimmed = true
+        setwinvar(0, 'tokyonight_dimmed', true)
         setlocal wincolor=NormalNC
     endif
 enddef
 
-export def RestoreWindow()
+export def RestoreWindow(): void
     if get(w:, 'tokyonight_dimmed', false)
         if &l:wincolor ==# 'NormalNC'
             setlocal wincolor=
@@ -174,7 +174,7 @@ export def RestoreWindow()
     endif
 enddef
 
-export def StopDimming()
+export def StopDimming(): void
     augroup tokyonight_windows
         autocmd!
     augroup END

@@ -4,21 +4,21 @@ import autoload './swatches.vim' as swatches
 import autoload './hsluv.vim' as hsluv
 
 export def Blend(fg: string, alpha: float, bg: string): string
-    var hex = '#'
+    var hex: string = '#'
     for i in [1, 3, 5]
-        var top = str2nr(strpart(fg, i, 2), 16)
-        var bottom = str2nr(strpart(bg, i, 2), 16)
+        var top: number = str2nr(strpart(fg, i, 2), 16)
+        var bottom: number = str2nr(strpart(bg, i, 2), 16)
         hex ..= printf('%02x', float2nr(floor(alpha * top + (1.0 - alpha) * bottom + 0.5)))
     endfor
     return hex
 enddef
 
 export def Build(opt: dict<any>): dict<string>
-    var base = opt.style ==# 'day' ? opt.light_style : opt.style
+    var base: string = opt.style ==# 'day' ? opt.light_style : opt.style
     if base ==# 'day'
         base = 'night'
     endif
-    var p = swatches.Base(base)
+    var p: dict<string> = swatches.Base(base)
     if base ==# 'night'
         extend(p, {bg: '#1a1b26', bg_dark: '#16161e', bg_dark1: '#0C0E14'})
     endif
@@ -46,7 +46,7 @@ export def Build(opt: dict<any>): dict<string>
     p.fg_sidebar = p.fg_dark
     p.fg_float = p.fg
     extend(p, {error: p.red1, todo: p.blue, warning: p.yellow, info: p.blue2, hint: p.teal})
-    var rainbow = ['blue', 'yellow', 'green', 'teal', 'magenta', 'purple', 'orange', 'red']
+    var rainbow: list<string> = ['blue', 'yellow', 'green', 'teal', 'magenta', 'purple', 'orange', 'red']
     for i in range(len(rainbow))
         p['rainbow_' .. (i + 1)] = p[rainbow[i]]
     endfor
