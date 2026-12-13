@@ -12,7 +12,7 @@ def Options(style: string): dict<any>
     var opt: dict<any> = {style: style, light_style: 'day', day_brightness: 0.3,
         transparent: false, dim_inactive: false, terminal_colors: true, truecolor: true,
         comments: 'italic', keywords: 'italic', functions: '', variables: '',
-        floats: 'dark', sidebars: 'dark', plugins: {}, colors: {}, highlights: {}}
+        floats: 'dark', sidebars: 'dark', airline: true, plugins: {}, colors: {}, highlights: {}}
     extend(opt, get(g:, 'tokyonight_options', {}))
     if !empty(style)
         opt.style = style
@@ -109,6 +109,9 @@ export def Apply(style: string)
     if exists('*lightline#colorscheme#tokyonight#Refresh')
         lightline#colorscheme#tokyonight#Refresh()
     endif
+    if opt.airline
+        UseAirline()
+    endif
     augroup tokyonight_windows
         autocmd!
         if opt.dim_inactive
@@ -123,6 +126,35 @@ export def Apply(style: string)
                 win_execute(win.winid, 'call tokyonight#DimWindow()')
             endif
         endfor
+    endif
+enddef
+
+# Airline keeps a theme named in the vimrc whatever the colorscheme, so ask it
+# to switch, and give the earlier theme back when Tokyo Night is left.
+def UseAirline()
+    if !get(g:, 'loaded_airline', false) || exists(':AirlineTheme') != 2
+        return
+    endif
+    var current = get(g:, 'airline_theme', '')
+    if current !=# 'tokyonight'
+        g:tokyonight_previous_airline = current
+        execute 'AirlineTheme tokyonight'
+    endif
+    augroup tokyonight_airline
+        autocmd!
+        autocmd ColorScheme * ++nested call tokyonight#LeaveAirline()
+    augroup END
+enddef
+
+export def LeaveAirline()
+    if get(g:, 'colors_name', '') =~# '^tokyonight'
+        return
+    endif
+    autocmd! tokyonight_airline
+    var previous = get(g:, 'tokyonight_previous_airline', '')
+    # Airline may already have picked a theme matching the new colorscheme.
+    if get(g:, 'airline_theme', '') ==# 'tokyonight' && !empty(previous)
+        execute 'AirlineTheme ' .. previous
     endif
 enddef
 

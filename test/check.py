@@ -24,6 +24,16 @@ def digest(rows, ansi):
     data = json.dumps([sorted(rows), ansi], separators=(",", ":"))
     return hashlib.sha256(data.encode()).hexdigest()
 
+def restore_upstream_tabline(actual, palette):
+    """Day draws editor-style tabs. Check them, then undo them for the digest."""
+    tab, selected = actual["tabline"], actual["tablinesel"]
+    inactive = "#" + "".join(f"{int(int(palette['bg'][i:i + 2], 16) * 0.88 + 0.5):02x}" for i in (1, 3, 5))
+    assert (tab["guifg"].lower(), tab["guibg"].lower()) == (palette["comment"], inactive)
+    assert (selected["guifg"].lower(), selected["guibg"].lower()) == (palette["fg"], palette["bg"])
+    assert selected["gui"] == {"bold": True}
+    tab.update(guifg=palette["fg_gutter"], guibg=palette["bg_statusline"])
+    selected.update(guifg=palette["black"], guibg=palette["blue"], gui={})
+
 def check(vim):
     source = (ROOT / "autoload/tokyonight/groups.vim").read_text()
     names = re.findall(r"^\s+'(\w+)': ", source, re.M)
@@ -45,7 +55,7 @@ try
         call assert_equal('tokyonight-' .. variant, g:colors_name)
         call assert_equal(tokyonight#Colors(variant).blue, g:lightline#colorscheme#tokyonight#palette.normal.left[0][1])
         call assert_equal(variant ==# 'day' ? 'light' : 'dark', &background)
-        call writefile([json_encode([hlget(), g:terminal_ansi_colors])], $TN_OUT .. '/' .. style)
+        call writefile([json_encode([hlget(), g:terminal_ansi_colors, tokyonight#Colors(variant)])], $TN_OUT .. '/' .. style)
     endfor
     split
     wincmd p
@@ -73,8 +83,10 @@ qa!
             error = directory / "error"
             raise RuntimeError(error.read_text() if error.exists() else proc.returncode)
         for style, expected in EXPECTED.items():
-            groups, ansi = json.loads((directory / style).read_text())
+            groups, ansi, palette = json.loads((directory / style).read_text())
             actual = {g["name"].lower(): g for g in groups}
+            if style in ("day", "custom"):
+                restore_upstream_tabline(actual, palette)
             rows = []
             for name in names:
                 g = actual[name.lower()]
